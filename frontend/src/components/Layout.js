@@ -30,6 +30,7 @@ export default function Layout() {
           <NavLink to="/transfers">Transfers</NavLink>
           <NavLink to="/assignments">Assignments</NavLink>
           <NavLink to="/expenditures">Expenditures</NavLink>
+          <NavLink to="/activity">Activity Log</NavLink>
         </nav>
 
         <button className="logout-btn" onClick={handleLogout}>Logout</button>

@@ -205,3 +205,55 @@
 }
 .net-row .modal-key { color: #1a1a2e; font-weight: 700; font-size: 14px; }
 .net-row .modal-val { color: #1a1a2e; font-weight: 700; font-size: 14px; }
+/* Status badges */
+.badge-low { background: #fff5f5; color: #c53030; }
+.badge-ok  { background: #f0fff4; color: #276749; }
+
+/* Low stock alert */
+.low-stock-alert {
+  background: #fffaf0;
+  border: 1px solid #fbd38d;
+  color: #9c4221;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Stock by base chart */
+.section-card > h3 { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 32px;
+}
+.chart-title { font-size: 13px; font-weight: 600; color: #4a5568; margin-bottom: 8px; }
+.chart-row {
+  display: grid;
+  grid-template-columns: 90px 1fr 70px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.chart-label { color: #718096; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chart-track { background: #edf2f7; border-radius: 6px; height: 10px; overflow: hidden; }
+.chart-bar   { height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+.chart-bar-vehicle    { background: #4299e1; }
+.chart-bar-weapon     { background: #e53e3e; }
+.chart-bar-ammunition { background: #f6ad55; }
+.chart-bar-equipment  { background: #68d391; }
+.chart-value { text-align: right; font-weight: 600; color: #2d3748; }
+
+/* Links */
+.link-btn { font-size: 13px; color: #2b6cb0; text-decoration: none; font-weight: 500; }
+.link-btn:hover { text-decoration: underline; }
+
+@media (max-width: 768px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-card { padding: 14px 16px; }
+  .stat-value { font-size: 22px; }
+  .two-col { grid-template-columns: 1fr; }
+  .search-input { width: 100%; }
+  .filters { width: 100%; }
+}

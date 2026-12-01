@@ -81,3 +81,57 @@
 
 .badge-active   { background: #f0fff4; color: #276749; }
 .badge-returned { background: #e2e8f0; color: #4a5568; }
+.primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Date filter + export, above each table */
+.table-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.date-filter { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.date-filter label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a5568;
+}
+.date-filter input, .type-select {
+  padding: 7px 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  background: white;
+  outline: none;
+}
+.date-filter input:focus, .type-select:focus { border-color: #667eea; }
+
+.export-btn {
+  padding: 8px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #2d3748;
+  text-decoration: none;
+  background: white;
+}
+.export-btn:hover { background: #f7fafc; }
+.export-btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
+
+/* Activity log type badges */
+.badge-activity-purchase    { background: #f0fff4; color: #276749; }
+.badge-activity-transfer    { background: #ebf8ff; color: #2b6cb0; }
+.badge-activity-assignment  { background: #faf5ff; color: #6b46c1; }
+.badge-activity-expenditure { background: #fff5f5; color: #c53030; }
+
+@media (max-width: 768px) {
+  .grid-form { grid-template-columns: 1fr; }
+  .page-header-row { flex-direction: column; gap: 12px; }
+  .table-tools { align-items: stretch; }
+}

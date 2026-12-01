@@ -62,8 +62,8 @@ def wait_for(url, timeout=30):
     raise RuntimeError(f"{url} did not start within {timeout}s")
 
 
-def start_backend(port, db_path, jwt_secret):
-    env = {**os.environ, "PORT": str(port), "DB_PATH": str(db_path)}
+def start_backend(port, db_path, jwt_secret, extra_env=None):
+    env = {**os.environ, "PORT": str(port), "DB_PATH": str(db_path), **(extra_env or {})}
     env.pop("JWT_SECRET", None)
     if jwt_secret:
         env["JWT_SECRET"] = jwt_secret

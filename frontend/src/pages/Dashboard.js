@@ -1,7 +1,45 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { isLowStock } from '../utils/format';
 import './Dashboard.css';
+
+const TYPE_ORDER = ['vehicle', 'weapon', 'ammunition', 'equipment'];
+const TYPE_LABELS = { vehicle: 'Vehicles', weapon: 'Weapons', ammunition: 'Ammunition', equipment: 'Equipment' };
+
+// Bars showing how each asset type is split across bases
+function StockByBaseChart({ rows }) {
+  const bases = [...new Set(rows.map((r) => r.base))];
+  const types = TYPE_ORDER.filter((t) => rows.some((r) => r.type === t));
+  if (rows.length === 0) return <p className="empty-small">No stock yet</p>;
+
+  return (
+    <div className="chart-grid">
+      {types.map((type) => {
+        const items = bases.map((base) => ({
+          base,
+          total: rows.find((r) => r.type === type && r.base === base)?.total || 0,
+        }));
+        const max = Math.max(...items.map((i) => i.total), 1);
+        return (
+          <div className="chart-group" key={type} data-type={type}>
+            <p className="chart-title">{TYPE_LABELS[type]}</p>
+            {items.map((i) => (
+              <div className="chart-row" key={i.base}>
+                <span className="chart-label">{i.base}</span>
+                <div className="chart-track">
+                  <div className={`chart-bar chart-bar-${type}`} style={{ width: `${(i.total / max) * 100}%` }} />
+                </div>
+                <span className="chart-value">{i.total.toLocaleString()}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 // Net Movement Modal Component
 function NetMovementModal({ item, onClose }) {
@@ -142,6 +180,8 @@ export default function Dashboard() {
     );
   });
 
+  const lowStock = assets.filter(isLowStock);
+
   const statCards = summary ? [
     { label: 'Vehicles',   value: summary.totalByType.find(t => t.type === 'vehicle')?.total    ?? 0, color: '#4299e1' },
     { label: 'Weapons',    value: summary.totalByType.find(t => t.type === 'weapon')?.total     ?? 0, color: '#e53e3e' },
@@ -165,6 +205,23 @@ export default function Dashboard() {
           </div>
         ))}
       </div>
+
+      {/* Low stock alert */}
+      {!loading && lowStock.length > 0 && (
+        <div className="low-stock-alert" role="alert">
+          <strong>⚠ Low stock:</strong>{' '}
+          {lowStock.map((a) => `${a.name} (${a.base}, ${a.quantity.toLocaleString()} ${a.unit})`).join(' · ')}
+        </div>
+      )}
+
+      {/* Stock by base chart */}
+      {summary && (
+        <div className="section-card">
+          <h3>Stock by Base</h3>
+          <p className="hint-text">How each asset type is split across bases</p>
+          <StockByBaseChart rows={summary.totalByBaseAndType || []} />
+        </div>
+      )}
 
       {/* Asset Inventory with Filters */}
       <div className="section-card">
@@ -229,6 +286,7 @@ export default function Dashboard() {
                 <th>Base</th>
                 <th>Quantity</th>
                 <th>Unit</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -243,11 +301,16 @@ export default function Dashboard() {
                   <td>{a.base}</td>
                   <td>{a.quantity.toLocaleString()}</td>
                   <td>{a.unit}</td>
+                  <td>
+                    {isLowStock(a)
+                      ? <span className="badge badge-low">Low stock</span>
+                      : <span className="badge badge-ok">OK</span>}
+                  </td>
                 </tr>
               ))}
               {filteredAssets.length === 0 && (
                 <tr>
-                  <td colSpan="5" className="empty">No assets found</td>
+                  <td colSpan="6" className="empty">No assets found</td>
                 </tr>
               )}
             </tbody>
@@ -258,7 +321,10 @@ export default function Dashboard() {
       {/* Recent Activity */}
       {summary && (
         <div className="section-card">
-          <h3>Recent Activity</h3>
+          <div className="section-header">
+            <h3>Recent Activity</h3>
+            <Link to="/activity" className="link-btn">View full activity log →</Link>
+          </div>
           <div className="two-col">
             <div>
               <h4>Recent Purchases</h4>

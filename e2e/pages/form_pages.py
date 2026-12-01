@@ -73,6 +73,36 @@ class RecordsPage(BasePage):
         """True if the browser's own form validation stopped the submit for this field."""
         return self.driver.execute_script("return !arguments[0].checkValidity();", self.field(label))
 
+    # ── date filter, export and messages ──
+    def set_dates(self, from_date="", to_date=""):
+        """Set the date filter. Uses JavaScript because typing into date inputs depends on the PC's locale."""
+        for label, value in (("From date", from_date), ("To date", to_date)):
+            box = self.find(By.CSS_SELECTOR, f"input[aria-label='{label}']")
+            self.driver.execute_script(
+                "const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;"
+                "set.call(arguments[0], arguments[1]);"
+                "arguments[0].dispatchEvent(new Event('input', { bubbles: true }));",
+                box, value)
+        return self
+
+    def clear_dates(self):
+        self.click(By.XPATH, "//button[normalize-space()='Clear dates']")
+        return self
+
+    def wait_for_empty_table(self):
+        self.wait.until(lambda d: d.find_elements(By.CSS_SELECTOR, ".data-table tbody td.empty"))
+        return self
+
+    def export_csv(self):
+        """Returns the CSV text behind the Export CSV link."""
+        from urllib.parse import unquote
+        href = self.find(By.CSS_SELECTOR, "a.export-btn").get_attribute("href")
+        assert href.startswith("data:text/csv"), href[:40]
+        return unquote(href.split(",", 1)[1]).lstrip("\ufeff")
+
+    def toast(self):
+        return self.find(By.CSS_SELECTOR, ".toast").text
+
     # ── table ──
     def headers(self):
         return [th.get_attribute("textContent").strip() for th in self.find_all(By.CSS_SELECTOR, ".data-table thead th")]
@@ -147,3 +177,13 @@ class ExpendituresPage(RecordsPage):
         if reason:
             self.choose("Reason", reason)
         return self.submit()
+
+
+class ActivityPage(RecordsPage):
+    PATH, TITLE = "/activity", "Activity Log"
+
+    def filter_type(self, value):
+        Select(self.find(By.CSS_SELECTOR, "select[aria-label='Activity type']")).select_by_value(value)
+        self.wait.until(lambda d: all(r["Type"] == value for r in self.rows()) and
+                        not d.find_elements(By.XPATH, "//td[normalize-space()='Loading...']"))
+        return self

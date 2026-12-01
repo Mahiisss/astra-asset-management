@@ -78,3 +78,36 @@ body {
   padding: 32px;
   max-width: calc(100vw - 240px);
 }
+/* Phones and small tablets: sidebar becomes a top bar */
+@media (max-width: 768px) {
+  .layout { flex-direction: column; }
+  .sidebar {
+    position: static;
+    width: 100%;
+    height: auto;
+    padding: 14px 0 0;
+  }
+  .sidebar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 16px 12px;
+  }
+  .logo { margin-bottom: 0; }
+  .user-info { text-align: right; }
+  .nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .nav { scrollbar-width: none; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav a { white-space: nowrap; }
+  .logout-btn { align-self: flex-end; padding: 6px 14px; margin: 0 12px 10px; font-size: 13px; }
+  .main-content {
+    margin-left: 0;
+    max-width: 100vw;
+    padding: 20px 14px;
+  }
+}

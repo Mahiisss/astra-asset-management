@@ -1,41 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import TableTools, { dateParams } from '../components/TableTools';
+import { formatDate } from '../utils/format';
 import './FormPage.css';
+
+const emptyForm = (user) => ({ asset_name: '', base: user.base || '', quantity: '', reason: '', notes: '' });
+
+const CSV_COLUMNS = [
+  { label: 'Asset', value: (e) => e.asset_name },
+  { label: 'Base', value: (e) => e.base },
+  { label: 'Quantity', value: (e) => e.quantity },
+  { label: 'Reason', value: (e) => e.reason },
+  { label: 'Logged By', value: (e) => e.expended_by_name },
+  { label: 'Date', value: (e) => e.date },
+  { label: 'Notes', value: (e) => e.notes },
+];
 
 export default function Expenditures() {
   const { can, user } = useAuth();
+  const showToast = useToast();
   const [expenditures, setExpenditures] = useState([]);
-  const [showForm, setShowForm]   = useState(false);
-  const [form, setForm] = useState({
-    asset_name: '',
-    base: user.base || '',
-    quantity: '',
-    reason: '',
-    notes: '',
-  });
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(emptyForm(user));
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [dates, setDates] = useState({ from: '', to: '' });
 
-  useEffect(() => { fetchExpenditures(); }, []);
-
-  const fetchExpenditures = async () => {
-    const { data } = await api.get('/expenditures');
+  const fetchExpenditures = useCallback(async () => {
+    const { data } = await api.get('/expenditures', { params: dateParams(dates) });
     setExpenditures(data);
-  };
+  }, [dates]);
+
+  useEffect(() => { fetchExpenditures(); }, [fetchExpenditures]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
-      await api.post('/expenditures', {
-        ...form,
-        quantity: Number(form.quantity),
-      });
+      await api.post('/expenditures', { ...form, quantity: Number(form.quantity) });
+      showToast(`Expenditure logged: ${form.quantity} × ${form.asset_name}`);
       setShowForm(false);
-      setForm({ asset_name: '', base: user.base || '', quantity: '', reason: '', notes: '' });
+      setForm(emptyForm(user));
       fetchExpenditures();
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to record expenditure');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -60,38 +73,19 @@ export default function Expenditures() {
           <form onSubmit={handleSubmit} className="grid-form">
             <div>
               <label>Asset Name</label>
-              <input
-                value={form.asset_name}
-                onChange={e => setForm({ ...form, asset_name: e.target.value })}
-                required
-              />
+              <input value={form.asset_name} onChange={e => setForm({ ...form, asset_name: e.target.value })} maxLength={100} required />
             </div>
             <div>
               <label>Base</label>
-              <input
-                value={form.base}
-                onChange={e => setForm({ ...form, base: e.target.value })}
-                required
-                disabled={user.role !== 'admin'}
-              />
+              <input value={form.base} onChange={e => setForm({ ...form, base: e.target.value })} maxLength={100} required disabled={user.role !== 'admin'} />
             </div>
             <div>
               <label>Quantity</label>
-              <input
-                type="number"
-                min="1"
-                value={form.quantity}
-                onChange={e => setForm({ ...form, quantity: e.target.value })}
-                required
-              />
+              <input type="number" min="1" step="1" value={form.quantity} onChange={e => setForm({ ...form, quantity: e.target.value })} required />
             </div>
             <div>
               <label>Reason</label>
-              <select
-                value={form.reason}
-                onChange={e => setForm({ ...form, reason: e.target.value })}
-                required
-              >
+              <select value={form.reason} onChange={e => setForm({ ...form, reason: e.target.value })} required>
                 <option value="">Select reason</option>
                 <option value="Training exercise">Training exercise</option>
                 <option value="Combat operation">Combat operation</option>
@@ -102,29 +96,22 @@ export default function Expenditures() {
             </div>
             <div className="full-width">
               <label>Notes (optional)</label>
-              <input
-                value={form.notes}
-                onChange={e => setForm({ ...form, notes: e.target.value })}
-              />
+              <input value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} maxLength={500} />
             </div>
             <div className="full-width">
-              <button type="submit" className="primary-btn">Log Expenditure</button>
+              <button type="submit" className="primary-btn" disabled={submitting}>
+                {submitting ? 'Saving...' : 'Log Expenditure'}
+              </button>
             </div>
           </form>
         </div>
       )}
 
       <div className="section-card">
+        <TableTools dates={dates} onDatesChange={setDates} columns={CSV_COLUMNS} rows={expenditures} fileName="expenditures" />
         <table className="data-table">
           <thead>
-            <tr>
-              <th>Asset</th>
-              <th>Base</th>
-              <th>Qty</th>
-              <th>Reason</th>
-              <th>Logged By</th>
-              <th>Date</th>
-            </tr>
+            <tr><th>Asset</th><th>Base</th><th>Qty</th><th>Reason</th><th>Logged By</th><th>Date</th></tr>
           </thead>
           <tbody>
             {expenditures.map(e => (
@@ -134,7 +121,7 @@ export default function Expenditures() {
                 <td>{e.quantity}</td>
                 <td>{e.reason}</td>
                 <td>{e.expended_by_name || '—'}</td>
-                <td>{new Date(e.date).toLocaleDateString()}</td>
+                <td>{formatDate(e.date)}</td>
               </tr>
             ))}
             {expenditures.length === 0 && (

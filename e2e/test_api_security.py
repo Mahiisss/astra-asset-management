@@ -1,8 +1,6 @@
 """
 API-level security checks. The UI hides some actions, but an attacker can call the API
 directly, so the backend must enforce the same rules.
-
-Tests marked xfail document real bugs that the suite found. Remove the marker once fixed.
 """
 import pytest
 import requests
@@ -50,8 +48,6 @@ def test_commander_cannot_transfer_from_other_base(api):
     assert api.stock(name, "Bravo Base") == 10
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: POST /api/expenditures has no base check, so an officer "
-                                        "at Bravo Base can use up stock at Alpha Base.")
 def test_officer_cannot_expend_other_base_stock(api):
     name = api.new_asset(base="Alpha Base", quantity=10)
     r = api.call("POST", "/expenditures", "officer", json={
@@ -60,8 +56,6 @@ def test_officer_cannot_expend_other_base_stock(api):
     assert api.stock(name, "Alpha Base") == 10
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: POST /api/assignments has no base check, so the Alpha Base "
-                                        "commander can assign out Bravo Base stock.")
 def test_commander_cannot_assign_other_base_stock(api):
     name = api.new_asset(base="Bravo Base", quantity=10)
     r = api.call("POST", "/assignments", "commander", json={
@@ -72,8 +66,6 @@ def test_commander_cannot_assign_other_base_stock(api):
 
 # ─── input validation ─────────────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="BUG: the backend accepts a negative purchase quantity, which "
-                                        "silently REDUCES stock. Only the browser form blocks it.")
 def test_negative_purchase_is_refused(api):
     name = api.new_asset(base="Alpha Base", quantity=10)
     r = api.call("POST", "/purchases", "admin", json={
@@ -82,8 +74,6 @@ def test_negative_purchase_is_refused(api):
     assert api.stock(name, "Alpha Base") == 10
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: a negative transfer passes the stock check and moves stock "
-                                        "the wrong way (from the destination to the source).")
 def test_negative_transfer_is_refused(api):
     name = api.new_asset(base="Alpha Base", quantity=10)
     r = api.call("POST", "/transfers", "admin", json={
@@ -94,8 +84,6 @@ def test_negative_transfer_is_refused(api):
 
 # ─── other endpoints ──────────────────────────────────────────────────────────
 
-@pytest.mark.xfail(strict=True, reason="BUG: GET /api/auth/me uses an undefined 'token' variable, "
-                                        "so it returns 401 even for a valid token.")
 def test_me_returns_current_user(api):
     r = api.call("GET", "/auth/me", "commander")
     assert r.status_code == 200
@@ -106,10 +94,8 @@ def test_seed_route_is_not_public():
     assert requests.get(API_URL + "/seed").status_code in (401, 403, 404)
 
 
-@pytest.mark.xfail(strict=True, reason="BUG: login signs tokens with a fallback secret when JWT_SECRET "
-                                        "is not set, but the auth middleware verifies with "
-                                        "process.env.JWT_SECRET only, so every request after login fails.")
 def test_app_works_without_jwt_secret_env(tmp_path):
+    """In development the app must work without JWT_SECRET (login and later requests use the same secret)."""
     env_file = BACKEND / ".env"
     if env_file.exists() and "JWT_SECRET" in env_file.read_text():
         pytest.skip("backend/.env sets JWT_SECRET, so this bug can't show on this machine")
@@ -124,3 +110,103 @@ def test_app_works_without_jwt_secret_env(tmp_path):
     finally:
         proc.terminate()
         proc.wait(timeout=10)
+
+
+def test_commander_cannot_return_other_base_assignment(api):
+    name = api.new_asset(base="Bravo Base", quantity=10)
+    assignment = api.call("POST", "/assignments", "admin", json={
+        "asset_name": name, "base": "Bravo Base", "assigned_to": "Pvt. X", "quantity": 4}).json()
+    r = api.call("PATCH", f"/assignments/{assignment['id']}/return", "commander")
+    assert r.status_code == 403
+    assert api.stock(name, "Bravo Base") == 6
+
+
+# ─── input validation (hardening) ─────────────────────────────────────────────
+
+@pytest.mark.parametrize("quantity", [0, -1, 1.5, "10", None, 10**10])
+def test_invalid_quantities_are_refused(api, quantity):
+    name = api.new_asset(base="Alpha Base", quantity=10)
+    r = api.call("POST", "/purchases", "admin", json={
+        "asset_name": name, "asset_type": "equipment", "base": "Alpha Base", "quantity": quantity})
+    assert r.status_code == 400
+    assert "quantity" in r.json()["error"]
+    assert api.stock(name, "Alpha Base") == 10
+
+
+def test_unknown_asset_type_is_refused(api):
+    r = api.call("POST", "/purchases", "admin", json={
+        "asset_name": "X", "asset_type": "spaceship", "base": "Alpha Base", "quantity": 1})
+    assert r.status_code == 400
+
+
+def test_overlong_text_is_refused(api):
+    r = api.call("POST", "/purchases", "admin", json={
+        "asset_name": "X" * 101, "asset_type": "equipment", "base": "Alpha Base", "quantity": 1})
+    assert r.status_code == 400
+
+
+def test_malformed_json_gets_400_not_500(api):
+    headers = {"Authorization": f"Bearer {api.token('admin')}", "Content-Type": "application/json"}
+    r = requests.post(API_URL + "/purchases", data="{not json", headers=headers)
+    assert r.status_code == 400
+
+
+def test_unknown_api_route_returns_json_404():
+    r = requests.get(API_URL + "/does-not-exist")
+    assert r.status_code == 404
+    assert r.json() == {"error": "Not found"}
+
+
+def test_security_headers_are_set():
+    headers = requests.get(API_URL + "/health").headers
+    assert headers.get("X-Content-Type-Options") == "nosniff"
+    assert "Content-Security-Policy" in headers
+    assert "X-Powered-By" not in headers  # don't advertise the server framework
+
+
+def test_login_email_is_case_insensitive():
+    r = requests.post(API_URL + "/auth/login", json={"email": "Admin@MIL.gov", "password": "admin123"})
+    assert r.status_code == 200
+
+
+def test_failed_logins_are_rate_limited(tmp_path):
+    """After too many wrong passwords from one IP, further attempts are blocked (429)."""
+    port = 5098
+    proc = start_backend(port, tmp_path / "ratelimit.db", "secret", extra_env={"LOGIN_RATE_LIMIT": "3"})
+    try:
+        url = f"http://localhost:{port}/api/auth/login"
+        good = {"email": "admin@mil.gov", "password": "admin123"}
+        bad = {"email": "admin@mil.gov", "password": "wrong"}
+        # Successful logins don't count towards the limit
+        assert all(requests.post(url, json=good).status_code == 200 for _ in range(5))
+        codes = [requests.post(url, json=bad).status_code for _ in range(5)]
+        assert codes[:3] == [401, 401, 401]
+        assert codes[3:] == [429, 429]
+        assert "Too many failed login attempts" in requests.post(url, json=bad).json()["error"]
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
+# ─── activity log ─────────────────────────────────────────────────────────────
+
+def test_activity_log_respects_base(api):
+    name = api.new_asset(base="Alpha Base", quantity=10)
+    names = lambda role: {a["asset_name"] for a in api.call("GET", "/activity", role).json()}
+    assert name in names("admin")
+    assert name in names("commander")      # Alpha Base
+    assert name not in names("officer")    # Bravo Base
+
+
+def test_activity_includes_transfers_into_own_base(api):
+    name = api.new_asset(base="Alpha Base", quantity=10)
+    api.call("POST", "/transfers", "admin", json={
+        "asset_name": name, "from_base": "Alpha Base", "to_base": "Bravo Base", "quantity": 3})
+    rows = [a for a in api.call("GET", "/activity?type=transfer", "officer").json() if a["asset_name"] == name]
+    assert len(rows) == 1
+    assert rows[0]["details"] == "Alpha Base → Bravo Base"
+
+
+@pytest.mark.parametrize("query", ["type=spaceship", "from=yesterday", "to=2026-13"])
+def test_activity_rejects_bad_filters(api, query):
+    assert api.call("GET", f"/activity?{query}", "admin").status_code == 400

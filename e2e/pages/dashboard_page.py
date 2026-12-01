@@ -62,6 +62,29 @@ class DashboardPage(BasePage):
         self.wait.until(lambda d: all(r["type"] == value for r in self.rows()) or not self.rows())
         return self
 
+    def status_of(self, name, base):
+        for tr in self.find_all(*self.ROWS):
+            cells = [td.get_attribute("textContent").strip() for td in tr.find_elements(By.TAG_NAME, "td")]
+            if cells[0] == name and cells[2] == base:
+                return cells[5]
+        return None
+
+    def low_stock_alert(self):
+        alerts = self.find_all(By.CSS_SELECTOR, ".low-stock-alert")
+        return alerts[0].text if alerts else ""
+
+    def chart_values(self):
+        """{ 'vehicle': {'Alpha Base': 12, ...}, ... } from the Stock by Base chart."""
+        result = {}
+        for group in self.find_all(By.CSS_SELECTOR, ".chart-group"):
+            values = {}
+            for row in group.find_elements(By.CSS_SELECTOR, ".chart-row"):
+                label = row.find_element(By.CSS_SELECTOR, ".chart-label").get_attribute("textContent")
+                value = row.find_element(By.CSS_SELECTOR, ".chart-value").get_attribute("textContent")
+                values[label] = to_int(value)
+            result[group.get_attribute("data-type")] = values
+        return result
+
     # ── stat cards ──
     def stat(self, label):
         card = self.find(By.XPATH, f"//div[@class='stat-card'][p[@class='stat-label' and text()={xpath_str(label)}]]")

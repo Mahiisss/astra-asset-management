@@ -1,32 +1,55 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import TableTools, { dateParams } from '../components/TableTools';
+import { formatDate } from '../utils/format';
 import './FormPage.css';
+
+const emptyForm = (user) => ({ asset_name: '', asset_type: 'vehicle', base: user.base || '', quantity: '', unit: 'units', notes: '' });
+
+const CSV_COLUMNS = [
+  { label: 'Asset', value: (p) => p.asset_name },
+  { label: 'Type', value: (p) => p.asset_type },
+  { label: 'Base', value: (p) => p.base },
+  { label: 'Quantity', value: (p) => p.quantity },
+  { label: 'Unit', value: (p) => p.unit },
+  { label: 'Purchased By', value: (p) => p.buyer_name },
+  { label: 'Date', value: (p) => p.date },
+  { label: 'Notes', value: (p) => p.notes },
+];
 
 export default function Purchases() {
   const { can, user } = useAuth();
+  const showToast = useToast();
   const [purchases, setPurchases] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ asset_name: '', asset_type: 'vehicle', base: user.base || '', quantity: '', unit: 'units', notes: '' });
+  const [form, setForm] = useState(emptyForm(user));
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [dates, setDates] = useState({ from: '', to: '' });
 
-  useEffect(() => { fetchPurchases(); }, []);
-
-  const fetchPurchases = async () => {
-    const { data } = await api.get('/purchases');
+  const fetchPurchases = useCallback(async () => {
+    const { data } = await api.get('/purchases', { params: dateParams(dates) });
     setPurchases(data);
-  };
+  }, [dates]);
+
+  useEffect(() => { fetchPurchases(); }, [fetchPurchases]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
       await api.post('/purchases', { ...form, quantity: Number(form.quantity) });
+      showToast(`Purchase recorded: ${form.quantity} × ${form.asset_name}`);
       setShowForm(false);
-      setForm({ asset_name: '', asset_type: 'vehicle', base: user.base || '', quantity: '', unit: 'units', notes: '' });
+      setForm(emptyForm(user));
       fetchPurchases();
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to record purchase');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -51,7 +74,7 @@ export default function Purchases() {
           <form onSubmit={handleSubmit} className="grid-form">
             <div>
               <label>Asset Name</label>
-              <input value={form.asset_name} onChange={e => setForm({...form, asset_name: e.target.value})} required />
+              <input value={form.asset_name} onChange={e => setForm({...form, asset_name: e.target.value})} maxLength={100} required />
             </div>
             <div>
               <label>Type</label>
@@ -64,11 +87,11 @@ export default function Purchases() {
             </div>
             <div>
               <label>Base</label>
-              <input value={form.base} onChange={e => setForm({...form, base: e.target.value})} required disabled={user.role !== 'admin'} />
+              <input value={form.base} onChange={e => setForm({...form, base: e.target.value})} maxLength={100} required disabled={user.role !== 'admin'} />
             </div>
             <div>
               <label>Quantity</label>
-              <input type="number" min="1" value={form.quantity} onChange={e => setForm({...form, quantity: e.target.value})} required />
+              <input type="number" min="1" step="1" value={form.quantity} onChange={e => setForm({...form, quantity: e.target.value})} required />
             </div>
             <div>
               <label>Unit</label>
@@ -80,16 +103,19 @@ export default function Purchases() {
             </div>
             <div className="full-width">
               <label>Notes (optional)</label>
-              <input value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} />
+              <input value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} maxLength={500} />
             </div>
             <div className="full-width">
-              <button type="submit" className="primary-btn">Submit Purchase</button>
+              <button type="submit" className="primary-btn" disabled={submitting}>
+                {submitting ? 'Saving...' : 'Submit Purchase'}
+              </button>
             </div>
           </form>
         </div>
       )}
 
       <div className="section-card">
+        <TableTools dates={dates} onDatesChange={setDates} columns={CSV_COLUMNS} rows={purchases} fileName="purchases" />
         <table className="data-table">
           <thead>
             <tr>
@@ -104,7 +130,7 @@ export default function Purchases() {
                 <td>{p.base}</td>
                 <td>{p.quantity} {p.unit}</td>
                 <td>{p.buyer_name || '—'}</td>
-                <td>{new Date(p.date).toLocaleDateString()}</td>
+                <td>{formatDate(p.date)}</td>
               </tr>
             ))}
             {purchases.length === 0 && <tr><td colSpan="6" className="empty">No purchases recorded</td></tr>}
