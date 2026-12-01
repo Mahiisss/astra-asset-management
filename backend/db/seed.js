@@ -50,8 +50,12 @@ const insertAsset = db.prepare(`
   VALUES (@name, @type, @base, @quantity, @unit)
 `);
 
-for (const asset of assets) {
-  insertAsset.run(asset);
+// Only add sample assets to an empty database, so restarts don't create duplicates
+const { count } = db.prepare('SELECT COUNT(*) AS count FROM assets').get();
+if (count === 0) {
+  for (const asset of assets) {
+    insertAsset.run(asset);
+  }
 }
 
 console.log('Database seeded successfully.');

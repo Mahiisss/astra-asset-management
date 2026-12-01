@@ -39,7 +39,13 @@ export default function Login() {
 
         {error && <div className="error-banner">{error}</div>}
 
-        <div>
+        <form
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+        >
           <label>Email</label>
           <input
             type="email"
@@ -57,14 +63,10 @@ export default function Login() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
 
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={loading}
-          >
+          <button type="submit" disabled={loading}>
             {loading ? 'Authenticating...' : 'Login'}
           </button>
-        </div>
+        </form>
 
         <div className="demo-creds">
           <p>Demo credentials:</p>

@@ -102,8 +102,6 @@ def test_me_returns_current_user(api):
     assert r.json()["email"] == USERS["commander"]["email"]
 
 
-@pytest.mark.xfail(strict=True, reason="SECURITY: the 'temporary' GET /api/seed route is still live and "
-                                        "needs no login. Anyone can call it in production.")
 def test_seed_route_is_not_public():
     assert requests.get(API_URL + "/seed").status_code in (401, 403, 404)
 

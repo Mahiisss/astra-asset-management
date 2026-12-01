@@ -122,12 +122,13 @@ JWT_SECRET=choose-a-long-random-secret
 PORT=5000
 ```
 
-Then seed the database (once) and start the server:
+Then start the server:
 
 ```bash
-node db/seed.js
 npm run dev
 ```
+
+On startup the server adds the demo users and sample assets if the database is empty.
 
 The API runs at `http://localhost:5000`.
 
@@ -208,7 +209,6 @@ These are marked as expected failures (`xfail`) until they are fixed:
 - Commanders can assign out **another base's** stock (no base check on the API)
 - The API accepts **negative quantities**: a negative purchase reduces stock and a negative transfer moves stock the wrong way (only the browser form blocks them)
 - `GET /api/auth/me` always returns 401 because of an undefined variable
-- The temporary `GET /api/seed` route is public and needs no login
 - If `JWT_SECRET` is not set, login works but every request after it fails (tokens are signed with a fallback secret but verified without it)
 
 ---
