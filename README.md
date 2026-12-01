@@ -10,6 +10,8 @@
 A full-stack web application to track military assets (vehicles, weapons, ammunition and equipment) across multiple bases.
 It covers the real logistics workflow — **purchases, transfers, assignments and expenditures** — with accurate stock tracking and **role-based access control**.
 
+🔗 **Live demo:** [military-asset-management-gzzq.vercel.app](https://military-asset-management-gzzq.vercel.app) · log in with the [demo credentials](#-demo-credentials) (the free backend sleeps when idle, so the first login can take up to a minute)
+
 ---
 
 ## 📑 Contents
