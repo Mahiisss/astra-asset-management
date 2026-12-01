@@ -10,8 +10,6 @@
 A full-stack web application to track military assets (vehicles, weapons, ammunition and equipment) across multiple bases.
 It covers the real logistics workflow — **purchases, transfers, assignments and expenditures** — with accurate stock tracking and **role-based access control**.
 
-🔗 **Live demo:** [military-asset-management-omega.vercel.app](https://military-asset-management-omega.vercel.app) · log in with the [demo credentials](#-demo-credentials)
-
 ---
 
 ## 📑 Contents
