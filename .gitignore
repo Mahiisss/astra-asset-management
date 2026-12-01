@@ -59,3 +59,12 @@ Thumbs.db
 # =========================
 *.tmp
 *.cache
+# =========================
+# Selenium tests
+# =========================
+e2e/screenshots/
+__pycache__/
+.pytest_cache/
+
+# Python virtual environments
+venv/

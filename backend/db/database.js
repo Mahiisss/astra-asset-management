@@ -1,7 +1,8 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 
-const db = new Database(path.join(__dirname, 'military.db'));
+// DB_PATH lets the test suite use its own throwaway database
+const db = new Database(process.env.DB_PATH || path.join(__dirname, 'military.db'));
 
 // Enable WAL for better performance
 db.pragma('journal_mode = WAL');

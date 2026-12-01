@@ -1,0 +1,45 @@
+name: Selenium E2E Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: e2e/requirements.txt
+
+      - name: Install backend
+        run: npm ci
+        working-directory: backend
+
+      - name: Build frontend
+        run: npm ci && npm run build
+        working-directory: frontend
+        env:
+          REACT_APP_API_URL: http://localhost:5000/api
+
+      - name: Install test dependencies
+        run: pip install -r e2e/requirements.txt
+
+      - name: Run Selenium tests (headless Chrome)
+        run: pytest -v
+        working-directory: e2e
+
+      - name: Upload screenshots of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-screenshots
+          path: e2e/screenshots/
