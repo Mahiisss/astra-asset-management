@@ -1,184 +1,181 @@
 # 🎯 KristalBall — Military Asset Management System
 
 ![Selenium E2E Tests](https://github.com/Mahiisss/military-asset-management/actions/workflows/e2e.yml/badge.svg)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
+![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
+![Selenium](https://img.shields.io/badge/Tests-Selenium%20%2B%20pytest-43B02A?logo=selenium&logoColor=white)
 
-A full-stack web application built to manage and track military assets such as vehicles, weapons, and ammunition across multiple bases.
-The system supports real-world logistics workflows including purchases, transfers, assignments, and expenditures with accurate inventory tracking and role-based access control.
+A full-stack web application to track military assets (vehicles, weapons, ammunition and equipment) across multiple bases.
+It covers the real logistics workflow — **purchases, transfers, assignments and expenditures** — with accurate stock tracking and **role-based access control**.
 
----
-
-## 🚀 Overview
-
-KristalBall enables military administrators, base commanders, and logistics officers to efficiently manage assets across locations.
-
-### Key Capabilities:
-
-* Centralized asset tracking
-* Real-time inventory updates
-* Complete movement history (purchase → transfer → usage)
-* Secure role-based access
+🔗 **Live demo:** [military-asset-management-omega.vercel.app](https://military-asset-management-omega.vercel.app) · log in with the [demo credentials](#-demo-credentials)
 
 ---
 
-## 🛠 Tech Stack
+## 📑 Contents
 
-### Frontend
-
-* React (Functional Components + Hooks)
-* React Router DOM
-* Axios
-
-### Backend
-
-* Node.js
-* Express.js
-
-### Database
-
-* SQLite (better-sqlite3)
-
-### Authentication
-
-* JWT (JSON Web Tokens)
-* bcryptjs
+- [Features](#-features)
+- [Role-Based Access Control](#-role-based-access-control)
+- [Architecture](#-architecture)
+- [Getting Started](#%EF%B8%8F-getting-started)
+- [Demo Credentials](#-demo-credentials)
+- [API Reference](#-api-reference)
+- [Automated Testing](#-automated-testing)
+- [Project Structure](#-project-structure)
 
 ---
 
-## 🧠 Core Features
+## ✨ Features
 
 ### 📊 Dashboard
+- Stat cards for total **vehicles, weapons, ammunition and equipment**
+- Asset inventory table with **search**, **type filter** and (for admins) **base filter**
+- Recent purchases and transfers at a glance
 
-* Displays asset statistics (vehicles, weapons, ammunition, equipment)
-* Filter by base, type, and search
-* Real-time updates
+### 📦 Asset Workflows
 
----
+| Workflow | What it does | Effect on stock |
+|----------|--------------|-----------------|
+| **Purchases** | Record new acquisitions for a base | Adds stock (creates the asset if it's new) |
+| **Transfers** | Move assets from one base to another | Removes from source, adds to destination — in one database transaction |
+| **Assignments** | Assign assets to personnel, and mark them returned | Removes stock, adds it back on return |
+| **Expenditures** | Log assets used in training, operations or lost | Removes stock |
 
-### 📦 Asset Management
-
-#### ➤ Purchases
-
-* Record new asset acquisitions
-* Automatically updates inventory
-
-#### ➤ Transfers
-
-* Move assets between bases
-* Updates stock at both source and destination
-
-#### ➤ Assignments
-
-* Assign assets to personnel
-* Deducts from available stock
-
-#### ➤ Expenditures
-
-* Log asset usage or loss
-* Maintains accurate inventory balance
-
----
+Every workflow checks available stock first, so a base can never transfer, assign or use more than it has.
 
 ### 📈 Net Movement Tracking
-
-Click any asset to view detailed breakdown:
-
-* Purchased quantity
-* Transferred In / Out
-* Assigned quantity
-* Expended quantity
-* Final Net Balance
-
-Ensures full transparency and traceability of all asset movements.
-
----
-
-## 🔐 Role-Based Access Control (RBAC)
-
-| Role                  | Access                             |
-| --------------------- | ---------------------------------- |
-| **Admin**             | Full system access                 |
-| **Base Commander**    | Manage assets within assigned base |
-| **Logistics Officer** | View data + log expenditures       |
-
-Implemented using JWT authentication and middleware authorization.
-
----
-
-## 🏗 System Architecture
+Click any asset on the dashboard to see exactly how its current stock was reached:
 
 ```
-React Frontend → Axios API Calls → Express Backend → SQLite Database
+Net Balance = Purchased + Transferred In − Transferred Out − Assigned − Expended
 ```
 
 ---
 
-## 📂 Project Structure
+## 🔐 Role-Based Access Control
 
-```
-military-asset-management/
-├── backend/
-│   ├── db/
-│   ├── routes/
-│   ├── middleware/
-│   ├── index.js
-│   └── package.json
-│
-├── frontend/
-│   ├── src/
-│   ├── public/
-│   └── package.json
-│
-├── e2e/                  # Selenium + pytest test suite
-│   ├── pages/            # Page Object Model classes
-│   ├── conftest.py       # starts the app with a test database
-│   └── test_*.py
-│
-├── .github/workflows/    # runs the tests on every push
-├── .gitignore
-└── README.md
-```
+Each user has a role, and commanders and officers are tied to one base. Rules are enforced in the **backend middleware**, not just hidden in the UI.
+
+| Action | Admin | Base Commander | Logistics Officer |
+|--------|:-----:|:--------------:|:-----------------:|
+| View dashboard and records | All bases | Own base only | Own base only |
+| Filter by base | ✅ | — | — |
+| Record purchases | ✅ Any base | ✅ Own base | ❌ |
+| Transfer assets | ✅ Any base | ✅ From own base | ❌ |
+| Assign and return assets | ✅ | ✅ | ❌ |
+| Log expenditures | ✅ | ✅ | ✅ |
+
+**How it works:** login returns a **JWT** (signed, 8-hour expiry) containing the user's role and base. Three Express middlewares guard every route:
+- `authenticate` — verifies the token
+- `authorize(...roles)` — checks the role is allowed for that action
+- `baseFilter` — limits queries to the user's own base (admins see everything)
+
+Passwords are hashed with **bcrypt** and never returned by the API.
 
 ---
 
-## ⚙️ Setup Instructions
+## 🏗 Architecture
 
-### 1. Clone Repository
-
+```mermaid
+flowchart LR
+    A[React app<br/>React Router + Axios] -- "REST + JWT" --> B[Express API]
+    B --> C{Middleware<br/>authenticate · authorize · baseFilter}
+    C --> D[Routes<br/>assets · purchases · transfers<br/>assignments · expenditures]
+    D --> E[(SQLite<br/>better-sqlite3)]
 ```
+
+| Layer | Technology |
+|-------|-----------|
+| Frontend | React 19 (hooks, Context API), React Router 7, Axios |
+| Backend | Node.js, Express |
+| Database | SQLite via better-sqlite3 (WAL mode, transactions) |
+| Auth | JWT, bcryptjs |
+| Testing | Selenium WebDriver, pytest, GitHub Actions |
+| Deployment | Vercel (frontend), Render (backend) |
+
+**Database tables:** `users`, `assets`, `purchases`, `transfers`, `assignments`, `expenditures`. Every purchase, transfer, assignment and expenditure records who made it and when, giving a full audit trail.
+
+---
+
+## ⚙️ Getting Started
+
+**Prerequisites:** Node.js 20 or newer. (Python 3.10+ is only needed to run the tests.)
+
+### 1. Clone
+
+```bash
 git clone https://github.com/Mahiisss/military-asset-management.git
 cd military-asset-management
 ```
 
----
+### 2. Backend
 
-### 2. Backend Setup
-
-```
+```bash
 cd backend
 npm install
-node db/seed.js   # run once
+```
+
+Create `backend/.env`:
+
+```
+JWT_SECRET=choose-a-long-random-secret
+PORT=5000
+```
+
+Then seed the database (once) and start the server:
+
+```bash
+node db/seed.js
 npm run dev
 ```
 
-Backend runs at:
-http://localhost:5000
+The API runs at `http://localhost:5000`.
 
----
+### 3. Frontend
 
-### 3. Frontend Setup
-
-```
+```bash
 cd frontend
 npm install
 npm start
 ```
 
-Frontend runs at:
-http://localhost:3000
+The app opens at `http://localhost:3000` and talks to `http://localhost:5000/api` by default.
+To use a different backend, set `REACT_APP_API_URL`.
 
 ---
 
-## 🧪 Automated Testing (Selenium)
+## 🔑 Demo Credentials
+
+| Role | Email | Password | Base |
+|------|-------|----------|------|
+| Admin | `admin@mil.gov` | `admin123` | All bases |
+| Base Commander | `commander@mil.gov` | `commander123` | Alpha Base |
+| Logistics Officer | `officer@mil.gov` | `officer123` | Bravo Base |
+
+---
+
+## 🌐 API Reference
+
+All routes except login and health need an `Authorization: Bearer <token>` header.
+
+| Method | Endpoint | Who can use it |
+|--------|----------|----------------|
+| `POST` | `/api/auth/login` | Public |
+| `GET` | `/api/health` | Public |
+| `GET` | `/api/assets` | All roles (filtered by base) |
+| `GET` | `/api/assets/summary` | All roles (dashboard stats) |
+| `POST` | `/api/assets` | Admin, Commander |
+| `GET` / `POST` | `/api/purchases` | View: all · Create: Admin, Commander |
+| `GET` / `POST` | `/api/transfers` | View: all · Create: Admin, Commander |
+| `GET` / `POST` | `/api/assignments` | View: all · Create: Admin, Commander |
+| `PATCH` | `/api/assignments/:id/return` | Admin, Commander |
+| `GET` / `POST` | `/api/expenditures` | All roles |
+
+---
+
+## 🧪 Automated Testing
 
 End-to-end tests written with **Selenium WebDriver + pytest**, using the **Page Object Model**.
 GitHub Actions builds the app and runs them in headless Chrome on every push.
@@ -195,7 +192,7 @@ GitHub Actions builds the app and runs them in headless Chrome on every push.
 
 The tests start their own backend with a **separate test database**, so they never touch real data.
 
-```
+```bash
 cd backend && npm install
 cd ../frontend && npm install && npm run build
 cd ../e2e
@@ -205,7 +202,7 @@ pytest -v
 
 Set `HEADED=1` to watch the browser while the tests run. Screenshots of failed tests are saved in `e2e/screenshots/`.
 
-### Bugs found by the tests
+### 🐞 Known Issues (found by the test suite)
 
 These are marked as expected failures (`xfail`) until they are fixed:
 
@@ -218,68 +215,43 @@ These are marked as expected failures (`xfail`) until they are fixed:
 
 ---
 
-## 🔑 Demo Credentials
-
-| Role      | Email                                         | Password     |
-| --------- | --------------------------------------------- | ------------ |
-| Admin     | [admin@mil.gov](mailto:admin@mil.gov)         | admin123     |
-| Commander | [commander@mil.gov](mailto:commander@mil.gov) | commander123 |
-| Officer   | [officer@mil.gov](mailto:officer@mil.gov)     | officer123   |
-
----
-
-## 🌐 API Endpoints
-
-* POST `/api/auth/login`
-* GET `/api/assets`
-* POST `/api/purchases`
-* POST `/api/transfers`
-* POST `/api/assignments`
-* POST `/api/expenditures`
-
----
-
-## 📊 Key Functional Logic
+## 📂 Project Structure
 
 ```
-Stock = Purchased 
-      + Transferred In 
-      - Transferred Out 
-      - Assigned 
-      - Expended
+military-asset-management/
+├── backend/
+│   ├── db/              # SQLite connection, schema and seed data
+│   ├── middleware/      # authenticate, authorize, baseFilter
+│   ├── routes/          # auth, assets, purchases, transfers, assignments, expenditures
+│   └── index.js         # Express app
+│
+├── frontend/
+│   └── src/
+│       ├── api/         # Axios instance (adds the JWT, handles 401)
+│       ├── context/     # AuthContext (login state, role checks)
+│       ├── components/  # Layout with sidebar
+│       └── pages/       # Login, Dashboard, Purchases, Transfers, Assignments, Expenditures
+│
+├── e2e/                 # Selenium + pytest test suite
+│   ├── pages/           # Page Object Model classes
+│   ├── conftest.py      # starts the app with a test database
+│   └── test_*.py
+│
+└── .github/workflows/   # runs the tests on every push
 ```
 
-Ensures accurate real-time inventory tracking.
+---
+
+## 📘 What I Learned
+
+- Building a complete full-stack app, from database schema to deployed UI
+- Securing an API with JWT authentication, role-based authorization and per-base data filtering
+- Keeping inventory consistent with validation and database transactions
+- Writing Selenium end-to-end tests with the Page Object Model, plus API security tests, running in CI
 
 ---
 
-## 🚀 Deployment
+## 👩‍💻 Author
 
-* Backend: Render
-* Frontend: Vercel
-
-(Add your live links here after deployment)
-
----
-
-## 🎥 Demo Video
-
-(Add your screen recording link here)
-
----
-
-## 📘 Learning Outcomes
-
-* Built complete full-stack application
-* Implemented secure authentication (JWT)
-* Designed real-world inventory logic
-* Integrated frontend with REST APIs
-* Applied role-based authorization
-* Managed structured data using SQLite
-* Wrote Selenium end-to-end and API security tests with CI
-
----
-
-## 👨‍💻 Author
-
-Mahi
+**Mahi Soni**
+[GitHub](https://github.com/Mahiisss) · [LinkedIn](https://linkedin.com/in/mahisoni45)
