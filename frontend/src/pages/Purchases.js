@@ -3,6 +3,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import TableTools, { dateParams } from '../components/TableTools';
+import BaseSelect from '../components/BaseSelect';
 import { formatDate } from '../utils/format';
 import './FormPage.css';
 
@@ -87,7 +88,7 @@ export default function Purchases() {
             </div>
             <div>
               <label>Base</label>
-              <input value={form.base} onChange={e => setForm({...form, base: e.target.value})} maxLength={100} required disabled={user.role !== 'admin'} />
+              <BaseSelect value={form.base} onChange={base => setForm({...form, base})} disabled={user.role !== 'admin'} />
             </div>
             <div>
               <label>Quantity</label>

@@ -17,6 +17,8 @@ module.exports = {
   JWT_EXPIRES_IN: '8h',
   // Failed login attempts allowed per IP address in 15 minutes
   LOGIN_RATE_LIMIT: Number(process.env.LOGIN_RATE_LIMIT) || 10,
+  // The bases the system knows about. Set BASES="Alpha Base,Bravo Base,Charlie Base" to change them.
+  BASES: (process.env.BASES || 'Alpha Base,Bravo Base').split(',').map((s) => s.trim()).filter(Boolean),
   // Comma-separated list of allowed frontend origins. Empty = allow all (handy for local dev).
   CORS_ORIGINS: (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean),
 };

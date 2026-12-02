@@ -1,6 +1,8 @@
 // Request body validation. Each route lists its fields; anything invalid is
 // rejected with 400 before it can reach the database.
 
+const { BASES } = require('../config');
+
 const ASSET_TYPES = ['vehicle', 'weapon', 'ammunition', 'equipment'];
 const UNITS = ['units', 'rounds', 'kg'];
 const MAX_QUANTITY = 1_000_000_000;
@@ -21,6 +23,12 @@ const rules = {
     if (!Number.isInteger(value) || value <= 0 || value > MAX_QUANTITY) {
       return `${name} must be a whole number greater than 0`;
     }
+    return null;
+  },
+  // Must be one of the configured bases, so a typo can't create a new base
+  base: () => (value, name) => {
+    if (typeof value !== 'string' || !value.trim()) return `${name} is required`;
+    if (!BASES.includes(value.trim())) return `${name} must be one of: ${BASES.join(', ')}`;
     return null;
   },
   oneOf: (allowed, { optional = false } = {}) => (value, name) => {

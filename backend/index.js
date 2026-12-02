@@ -39,6 +39,7 @@ app.use('/api/transfers',    require('./routes/transfers'));
 app.use('/api/assignments',  require('./routes/assignments'));
 app.use('/api/expenditures', require('./routes/expenditures'));
 app.use('/api/activity',     require('./routes/activity'));
+app.use('/api/bases',        require('./routes/bases'));
 
 app.get('/', (req, res) => {
   res.send('Astra API is running');

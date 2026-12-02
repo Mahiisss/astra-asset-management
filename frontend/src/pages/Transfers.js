@@ -3,6 +3,7 @@ import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import TableTools, { dateParams } from '../components/TableTools';
+import BaseSelect from '../components/BaseSelect';
 import { formatDate } from '../utils/format';
 import './FormPage.css';
 
@@ -91,11 +92,11 @@ export default function Transfers() {
             </div>
             <div>
               <label>From Base</label>
-              <input value={form.from_base} onChange={e => setForm({...form, from_base: e.target.value})} maxLength={100} required disabled={user.role !== 'admin'} />
+              <BaseSelect value={form.from_base} onChange={from_base => setForm({...form, from_base})} disabled={user.role !== 'admin'} />
             </div>
             <div>
               <label>To Base</label>
-              <input value={form.to_base} onChange={e => setForm({...form, to_base: e.target.value})} maxLength={100} required />
+              <BaseSelect value={form.to_base} onChange={to_base => setForm({...form, to_base})} />
             </div>
             <div>
               <label>Quantity</label>

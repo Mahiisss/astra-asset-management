@@ -30,7 +30,7 @@ router.post(
   authorize('admin', 'base_commander', 'logistics_officer'),
   validateBody({
     asset_name: rules.text(),
-    base: rules.text(),
+    base: rules.base(),
     quantity: rules.quantity(),
     reason: rules.text(200),
     notes: rules.optionalText(),

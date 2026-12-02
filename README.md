@@ -57,6 +57,7 @@ Records are **append-only**, like a real audit trail: a mistake is corrected wit
 - **Export to CSV** for every table (opens in Excel or Google Sheets)
 
 ### 💡 Usability
+- Bases are picked from a **dropdown**, so a typo can't create a new base by accident
 - Success messages after every action, and clear error messages from the server
 - Works on **phones**: the sidebar becomes a scrollable top menu
 - Press **Enter** to log in
@@ -99,7 +100,7 @@ Passwords are hashed with **bcrypt** and never returned by the API.
 |------------|-----|
 | Password guessing | Failed logins are **rate-limited** per IP (10 per 15 minutes by default); successful logins don't count |
 | Token forgery | One shared `JWT_SECRET` for signing and checking tokens; in production the server **refuses to start** without it |
-| Bad input | Every write endpoint **validates** its fields: quantities must be whole numbers above 0, asset types and units must be known values, text has length limits |
+| Bad input | Every write endpoint **validates** its fields: quantities must be whole numbers above 0, bases, asset types and units must be known values, text has length limits |
 | Cross-base access | Commanders and officers can only change stock at **their own base**, checked on the server |
 | HTTP hardening | Security headers via **helmet**, 10 KB request size limit, malformed JSON answered with 400 (no stack traces) |
 | Cross-origin calls | `CORS_ORIGIN` limits which websites may call the API |
@@ -156,6 +157,7 @@ PORT=5000
 # Optional:
 # CORS_ORIGIN=http://localhost:3000     (comma-separated list of allowed frontends)
 # LOGIN_RATE_LIMIT=10                   (failed logins allowed per IP per 15 minutes)
+# BASES=Alpha Base,Bravo Base           (the bases shown in the dropdowns)
 ```
 
 In development the server falls back to a built-in secret if `JWT_SECRET` is missing; with `NODE_ENV=production` it refuses to start without one.
@@ -211,6 +213,7 @@ All routes except login and health need an `Authorization: Bearer <token>` heade
 | `PATCH` | `/api/assignments/:id/return` | Admin, Commander |
 | `GET` / `POST` | `/api/expenditures` | All roles (own base) |
 | `GET` | `/api/activity` | All roles (filtered by base) |
+| `GET` | `/api/bases` | All roles (list of bases for the dropdowns) |
 
 The list endpoints accept `?from=YYYY-MM-DD&to=YYYY-MM-DD`, and `/api/activity` also takes `?type=purchase|transfer|assignment|expenditure`.
 
@@ -221,7 +224,7 @@ The list endpoints accept `?from=YYYY-MM-DD&to=YYYY-MM-DD`, and `/api/activity` 
 End-to-end tests written with **Selenium WebDriver + pytest**, using the **Page Object Model**.
 GitHub Actions builds the app and runs them in headless Chrome on every push.
 
-**92 tests:** 56 browser (UI) tests and 36 API and security tests.
+**99 tests:** 57 browser (UI) tests and 42 API and security tests.
 
 | Area | What the tests check |
 |------|----------------------|

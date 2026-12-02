@@ -159,3 +159,10 @@ def test_phone_layout(login_as, driver):
     finally:
         # Restore normal sizing, even if the test fails.
         driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+
+
+def test_base_is_chosen_from_a_list(login_as, driver):
+    login_as("admin")
+    page = PurchasesPage(driver, UI_URL).open().open_form()
+    assert page.field("Base").tag_name == "select"
+    assert page.options("Base") == ["Select base", "Alpha Base", "Bravo Base"]

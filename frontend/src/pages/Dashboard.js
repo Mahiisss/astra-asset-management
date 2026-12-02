@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { isLowStock } from '../utils/format';
+import useBases from '../hooks/useBases';
 import './Dashboard.css';
 
 const TYPE_ORDER = ['vehicle', 'weapon', 'ammunition', 'equipment'];
@@ -104,6 +105,7 @@ function NetMovementModal({ item, onClose }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const bases = useBases();
   const [summary, setSummary]   = useState(null);
   const [assets, setAssets]     = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -244,8 +246,7 @@ export default function Dashboard() {
                 onChange={e => setFilter({ ...filter, base: e.target.value })}
               >
                 <option value="">All Bases</option>
-                <option value="Alpha Base">Alpha Base</option>
-                <option value="Bravo Base">Bravo Base</option>
+                {bases.map((b) => <option key={b} value={b}>{b}</option>)}
               </select>
             )}
 

@@ -34,7 +34,7 @@ router.post(
   validateBody({
     asset_name: rules.text(),
     asset_type: rules.oneOf(ASSET_TYPES),
-    base: rules.text(),
+    base: rules.base(),
     quantity: rules.quantity(),
     unit: rules.oneOf(UNITS, { optional: true }),
     notes: rules.optionalText(),

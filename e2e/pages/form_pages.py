@@ -47,9 +47,19 @@ class RecordsPage(BasePage):
 
     def type_into(self, label, value):
         box = self.field(label)
+        if box.tag_name == "select":
+            # Dropdowns (like Base): wait for the option to load, then pick it
+            self.wait.until(lambda d: any(o.text == str(value) for o in Select(box).options))
+            Select(box).select_by_visible_text(str(value))
+            return self
         box.clear()
         box.send_keys(str(value))
         return self
+
+    def options(self, label):
+        box = self.field(label)
+        self.wait.until(lambda d: len(Select(box).options) > 1)
+        return [o.text for o in Select(box).options]
 
     def choose(self, label, value):
         Select(self.field(label)).select_by_value(value)

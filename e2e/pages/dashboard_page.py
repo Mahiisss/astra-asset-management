@@ -13,7 +13,7 @@ class DashboardPage(BasePage):
     WELCOME = (By.CSS_SELECTOR, ".page-header p")
     ROWS = (By.CSS_SELECTOR, ".data-table tbody tr.clickable-row")
     SEARCH = (By.CSS_SELECTOR, "input.search-input")
-    BASE_FILTER = (By.XPATH, "//div[@class='filters']/select[option[@value='Alpha Base']]")
+    BASE_FILTER = (By.XPATH, "//div[@class='filters']/select[option[normalize-space()='All Bases']]")
     TYPE_FILTER = (By.XPATH, "//div[@class='filters']/select[option[@value='vehicle']]")
 
     def open(self):

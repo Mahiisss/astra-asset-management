@@ -210,3 +210,24 @@ def test_activity_includes_transfers_into_own_base(api):
 @pytest.mark.parametrize("query", ["type=spaceship", "from=yesterday", "to=2026-13"])
 def test_activity_rejects_bad_filters(api, query):
     assert api.call("GET", f"/activity?{query}", "admin").status_code == 400
+
+
+# ─── known bases only ─────────────────────────────────────────────────────────
+
+def test_bases_list_needs_login(api):
+    assert requests.get(API_URL + "/bases").status_code == 401
+    assert api.call("GET", "/bases", "officer").json() == ["Alpha Base", "Bravo Base"]
+
+
+@pytest.mark.parametrize("path, body", [
+    ("/purchases", {"asset_name": "X", "asset_type": "weapon", "base": "astra", "quantity": 2}),
+    ("/purchases", {"asset_name": "X", "asset_type": "weapon", "base": "alpha base", "quantity": 2}),
+    ("/transfers", {"asset_name": "AK-47 Rifle", "from_base": "Alpha Base", "to_base": "Charlie Base", "quantity": 1}),
+    ("/assignments", {"asset_name": "X", "base": "Nowhere", "assigned_to": "Pvt. X", "quantity": 1}),
+    ("/expenditures", {"asset_name": "X", "base": "Nowhere", "quantity": 1, "reason": "Other"}),
+])
+def test_unknown_base_is_refused(api, path, body):
+    """A typo in the base name must not quietly create a new base."""
+    r = api.call("POST", path, "admin", json=body)
+    assert r.status_code == 400
+    assert "must be one of: Alpha Base, Bravo Base" in r.json()["error"]
