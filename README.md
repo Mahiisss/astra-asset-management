@@ -1,6 +1,6 @@
-# 🎯 KristalBall — Military Asset Management System
+# 🎯 Astra — Military Asset Management System
 
-![Selenium E2E Tests](https://github.com/Mahiisss/military-asset-management/actions/workflows/e2e.yml/badge.svg)
+![Selenium E2E Tests](https://github.com/Mahiisss/astra-asset-management/actions/workflows/e2e.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
@@ -137,8 +137,8 @@ flowchart LR
 ### 1. Clone
 
 ```bash
-git clone https://github.com/Mahiisss/military-asset-management.git
-cd military-asset-management
+git clone https://github.com/Mahiisss/astra-asset-management.git
+cd astra-asset-management
 ```
 
 ### 2. Backend
@@ -257,7 +257,7 @@ Set `HEADED=1` to watch the browser while the tests run. Screenshots of failed t
 ## 📂 Project Structure
 
 ```
-military-asset-management/
+astra-asset-management/
 ├── backend/
 │   ├── db/              # SQLite connection, schema and seed data
 │   ├── middleware/      # authenticate, authorize, baseFilter, request validation

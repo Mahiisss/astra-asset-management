@@ -34,7 +34,7 @@ export default function Login() {
   return (
     <div className="login-page">
       <div className="login-card">
-        <h1>⚔ KristalBall</h1>
+        <h1>⚔ Astra</h1>
         <p className="subtitle">Military Asset Management System</p>
 
         {error && <div className="error-banner">{error}</div>}

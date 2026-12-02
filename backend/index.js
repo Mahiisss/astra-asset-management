@@ -41,7 +41,7 @@ app.use('/api/expenditures', require('./routes/expenditures'));
 app.use('/api/activity',     require('./routes/activity'));
 
 app.get('/', (req, res) => {
-  res.send('KristalBall API is running');
+  res.send('Astra API is running');
 });
 
 // Unknown API routes

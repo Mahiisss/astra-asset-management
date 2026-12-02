@@ -16,7 +16,7 @@ export default function Layout() {
     <div className="layout">
       <aside className="sidebar">
         <div className="sidebar-header">
-          <span className="logo">⚔ KristalBall</span>
+          <span className="logo">⚔ Astra</span>
           <div className="user-info">
             <p className="user-name">{user.name}</p>
             <p className="user-role">{user.role.replace('_', ' ')}</p>
