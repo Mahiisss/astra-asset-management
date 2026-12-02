@@ -16,6 +16,10 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many failed login attempts. Please try again in 15 minutes.' },
 });
 
+// Checked against when the email doesn't exist, so a wrong email takes as long to
+// reject as a wrong password (otherwise response time would reveal which emails exist)
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
+
 // POST /api/auth/login
 router.post('/login', loginLimiter, (req, res) => {
   const { email, password } = req.body || {};
@@ -30,7 +34,8 @@ router.post('/login', loginLimiter, (req, res) => {
   // Emails are matched case-insensitively
   const user = db.prepare('SELECT * FROM users WHERE email = ? COLLATE NOCASE').get(email.trim());
   // Same message whether the email or the password is wrong, so emails can't be discovered
-  if (!user || !bcrypt.compareSync(password, user.password)) {
+  const passwordOk = bcrypt.compareSync(password, user ? user.password : DUMMY_HASH);
+  if (!user || !passwordOk) {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
 

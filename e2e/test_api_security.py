@@ -188,6 +188,33 @@ def test_failed_logins_are_rate_limited(tmp_path):
         proc.wait(timeout=10)
 
 
+def test_wrong_email_and_wrong_password_take_similar_time(tmp_path):
+    """The error message is the same either way; the response time must not give it away either."""
+    import statistics
+    import time
+
+    port = 5097
+    proc = start_backend(port, tmp_path / "timing.db", "secret", extra_env={"LOGIN_RATE_LIMIT": "1000"})
+    try:
+        url = f"http://localhost:{port}/api/auth/login"
+
+        def median_time(body):
+            times = []
+            for _ in range(7):
+                start = time.perf_counter()
+                assert requests.post(url, json=body).status_code == 401
+                times.append(time.perf_counter() - start)
+            return statistics.median(times)
+
+        wrong_password = median_time({"email": "admin@mil.gov", "password": "wrong"})
+        wrong_email = median_time({"email": "nobody@mil.gov", "password": "wrong"})
+        # without the fix, a wrong email answers in ~1 ms and a wrong password in ~50+ ms
+        assert wrong_email > wrong_password * 0.5, (wrong_email, wrong_password)
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+
+
 # ─── activity log ─────────────────────────────────────────────────────────────
 
 def test_activity_log_respects_base(api):
