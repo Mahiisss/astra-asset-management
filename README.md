@@ -1,113 +1,97 @@
-# 🎯 Astra — Military Asset Management System
+# Astra: Military Asset Management
 
 ![Selenium E2E Tests](https://github.com/Mahiisss/astra-asset-management/actions/workflows/e2e.yml/badge.svg)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-better--sqlite3-003B57?logo=sqlite&logoColor=white)
-![JWT](https://img.shields.io/badge/Auth-JWT-000000?logo=jsonwebtokens&logoColor=white)
 ![Selenium](https://img.shields.io/badge/Tests-Selenium%20%2B%20pytest-43B02A?logo=selenium&logoColor=white)
 
-A full-stack web application to track military assets (vehicles, weapons, ammunition and equipment) across multiple bases.
-It covers the real logistics workflow — **purchases, transfers, assignments and expenditures** — with accurate stock tracking and **role-based access control**.
+A full-stack app for tracking military assets (vehicles, weapons, ammunition and equipment) across bases. It handles purchases, transfers, assignments and expenditures, keeps stock counts correct, and gives each role access to only what it should see.
 
-🔗 **Live demo:** [astra-asset-management.vercel.app](https://astra-asset-management.vercel.app) · log in with the [demo credentials](#-demo-credentials) (the free backend sleeps when idle, so the first login can take up to a minute)
+**Live demo:** [astra-asset-management.vercel.app](https://astra-asset-management.vercel.app). Log in with one of the [demo accounts](#demo-accounts). The backend runs on Render's free tier, so it sleeps when idle and the first login can take up to a minute. Its database is also reset on every restart, so anything you add won't be there next time.
 
----
+## Contents
 
-## 📑 Contents
+- [Features](#features)
+- [Roles](#roles)
+- [Security](#security)
+- [Architecture](#architecture)
+- [Running locally](#running-locally)
+- [Demo accounts](#demo-accounts)
+- [API](#api)
+- [Tests](#tests)
+- [Limitations](#limitations)
+- [Project structure](#project-structure)
 
-- [Features](#-features)
-- [Role-Based Access Control](#-role-based-access-control)
-- [Security](#%EF%B8%8F-security)
-- [Architecture](#-architecture)
-- [Getting Started](#%EF%B8%8F-getting-started)
-- [Demo Credentials](#-demo-credentials)
-- [API Reference](#-api-reference)
-- [Automated Testing](#-automated-testing)
-- [Project Structure](#-project-structure)
+## Features
 
----
+**Dashboard**
+- Totals for vehicles, weapons, ammunition and equipment
+- A "Stock by Base" chart showing how each asset type is split across bases
+- Low-stock flags below 20 units, 5,000 rounds or 50 kg
+- Inventory table with search, a type filter and (for admins) a base filter
+- Recent purchases and transfers
 
-## ✨ Features
-
-### 📊 Dashboard
-- Stat cards for total **vehicles, weapons, ammunition and equipment**
-- **Stock by Base** chart showing how each asset type is split across bases
-- **Low-stock alerts**, plus a status badge on every asset (below 20 units, 5,000 rounds or 50 kg)
-- Asset inventory table with **search**, **type filter** and (for admins) **base filter**
-- Recent purchases and transfers at a glance
-
-### 📦 Asset Workflows
+**Workflows**
 
 | Workflow | What it does | Effect on stock |
 |----------|--------------|-----------------|
-| **Purchases** | Record new acquisitions for a base | Adds stock (creates the asset if it's new) |
-| **Transfers** | Move assets from one base to another | Removes from source, adds to destination — in one database transaction |
-| **Assignments** | Assign assets to personnel, and mark them returned | Removes stock, adds it back on return |
-| **Expenditures** | Log assets used in training, operations or lost | Removes stock |
+| Purchases | Record new stock for a base | Adds stock (creates the asset if it's new) |
+| Transfers | Move assets from one base to another | Removes from the source base and adds to the destination |
+| Assignments | Give assets to personnel, and mark them returned | Removes stock, adds it back on return |
+| Expenditures | Record assets used in training or operations, or lost | Removes stock |
 
-Every workflow checks available stock first, so a base can never transfer, assign or use more than it has.
-Each one runs in a **database transaction**: the stock check and the update succeed or fail together.
+Transfers, assignments and expenditures check available stock first, so a base can't move or use more than it has. Each workflow runs in a single database transaction, so the stock check and the update succeed or fail together.
 
-Records are **append-only**, like a real audit trail: a mistake is corrected with a new entry, never by editing or deleting history.
+Purchases, transfers, assignments and expenditures are never edited or deleted, and each one records who made it and when. A mistake is corrected with a new entry. The one exception is returning an assignment: that marks the existing assignment as returned and doesn't record who returned it.
 
-### 🧾 Activity Log, Filters and Export
-- **Activity Log** page: one timeline of every purchase, transfer, assignment and expenditure, filterable by type
-- **Date range filters** on every records page
-- **Export to CSV** for every table (opens in Excel or Google Sheets)
-
-### 💡 Usability
-- Bases are picked from a **dropdown**, so a typo can't create a new base by accident
-- Success messages after every action, and clear error messages from the server
-- Works on **phones**: the sidebar becomes a scrollable top menu
-- Press **Enter** to log in
-
-### 📈 Net Movement Tracking
-Click any asset on the dashboard to see exactly how its current stock was reached:
+**Net movement:** click an asset on the dashboard to see how its current stock was reached:
 
 ```
-Net Balance = Purchased + Transferred In − Transferred Out − Assigned − Expended
+Net balance = Purchased + Transferred in − Transferred out − Assigned − Expended
 ```
 
----
+**Other**
+- An Activity Log page with every purchase, transfer, assignment and expenditure in one timeline, filterable by type
+- Date-range filters and CSV export on every records page
+- Bases are picked from a dropdown, so a typo can't create a new base
+- Success and error messages after every action
+- Works on phones: the sidebar turns into a scrollable top menu
 
-## 🔐 Role-Based Access Control
+## Roles
 
-Each user has a role, and commanders and officers are tied to one base. Rules are enforced in the **backend middleware**, not just hidden in the UI.
+Commanders and officers belong to one base. The backend enforces these rules; the UI hiding a button isn't relied on.
 
 | Action | Admin | Base Commander | Logistics Officer |
 |--------|:-----:|:--------------:|:-----------------:|
-| View dashboard and records | All bases | Own base only | Own base only |
-| Filter by base | ✅ | — | — |
-| Record purchases | ✅ Any base | ✅ Own base | ❌ |
-| Transfer assets | ✅ Any base | ✅ From own base | ❌ |
-| Assign and return assets | ✅ Any base | ✅ Own base | ❌ |
-| Log expenditures | ✅ Any base | ✅ Own base | ✅ Own base |
+| View dashboard and records | All bases | Own base | Own base |
+| Filter by base | Yes | No | No |
+| Record purchases | Any base | Own base | No |
+| Transfer assets | Any base | From own base | No |
+| Assign and return assets | Any base | Own base | No |
+| Record expenditures | Any base | Own base | Own base |
 | View activity log | All bases | Own base | Own base |
 
-**How it works:** login returns a **JWT** (signed, 8-hour expiry) containing the user's role and base. Three Express middlewares guard every route:
-- `authenticate` — verifies the token
-- `authorize(...roles)` — checks the role is allowed for that action
-- `baseFilter` — limits queries to the user's own base (admins see everything)
+Logging in returns a JWT that lasts 8 hours and carries the user's role and base. Three Express middlewares check every request:
 
-Passwords are hashed with **bcrypt** and never returned by the API.
+- `authenticate` checks the token
+- `authorize(...roles)` checks the role is allowed to do this
+- `baseFilter` limits queries to the user's base (admins see everything)
 
----
+## Security
 
-## 🛡️ Security
+| Risk | How it's handled |
+|------|------------------|
+| Password guessing | Failed logins are rate-limited per IP: 10 per 15 minutes by default. Successful logins don't count. |
+| Finding valid emails | A wrong email and a wrong password get the same message and take about the same time. |
+| Stored passwords | Hashed with bcrypt and never returned by the API. |
+| Forged tokens | Tokens are signed with `JWT_SECRET`. In production the server won't start without it. |
+| Bad input | Every write endpoint checks its fields: quantities must be whole numbers above 0, bases, asset types and units must be known values, and text has length limits. |
+| Touching another base's stock | Commanders and officers can only change stock at their own base, checked on the server. |
+| HTTP-level attacks | Security headers via helmet, a 10 KB request size limit, and a 400 (no stack trace) for malformed JSON. |
+| Calls from other websites | When `CORS_ORIGIN` is set, only those sites can call the API. When it's not set (local development), any site can. |
 
-| Protection | How |
-|------------|-----|
-| Password guessing | Failed logins are **rate-limited** per IP (10 per 15 minutes by default); successful logins don't count |
-| Token forgery | One shared `JWT_SECRET` for signing and checking tokens; in production the server **refuses to start** without it |
-| Bad input | Every write endpoint **validates** its fields: quantities must be whole numbers above 0, bases, asset types and units must be known values, text has length limits |
-| Cross-base access | Commanders and officers can only change stock at **their own base**, checked on the server |
-| HTTP hardening | Security headers via **helmet**, 10 KB request size limit, malformed JSON answered with 400 (no stack traces) |
-| Cross-origin calls | `CORS_ORIGIN` limits which websites may call the API |
-
----
-
-## 🏗 Architecture
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -119,30 +103,26 @@ flowchart LR
 
 | Layer | Technology |
 |-------|-----------|
-| Frontend | React 19 (hooks, Context API), React Router 7, Axios |
+| Frontend | React 19, React Router 7, Axios |
 | Backend | Node.js, Express 5 |
 | Database | SQLite via better-sqlite3 (WAL mode, transactions) |
 | Auth | JWT, bcryptjs |
 | Security | helmet, express-rate-limit, request validation |
-| Testing | Selenium WebDriver, pytest, GitHub Actions |
-| Deployment | Vercel (frontend), Render (backend) |
+| Tests | Selenium WebDriver, pytest, GitHub Actions |
+| Hosting | Vercel (frontend), Render (backend) |
 
-**Database tables:** `users`, `assets`, `purchases`, `transfers`, `assignments`, `expenditures`. Every purchase, transfer, assignment and expenditure records who made it and when, giving a full audit trail.
+Tables: `users`, `assets`, `purchases`, `transfers`, `assignments`, `expenditures`.
 
----
+## Running locally
 
-## ⚙️ Getting Started
-
-**Prerequisites:** Node.js 20 or newer. (Python 3.10+ is only needed to run the tests.)
-
-### 1. Clone
+You need Node.js 20 or newer. Python 3.10+ is only needed for the tests.
 
 ```bash
 git clone https://github.com/Mahiisss/astra-asset-management.git
 cd astra-asset-management
 ```
 
-### 2. Backend
+**Backend**
 
 ```bash
 cd backend
@@ -160,19 +140,15 @@ PORT=5000
 # BASES=Alpha Base,Bravo Base           (the bases shown in the dropdowns)
 ```
 
-In development the server falls back to a built-in secret if `JWT_SECRET` is missing; with `NODE_ENV=production` it refuses to start without one.
-
-Then start the server:
+Without `JWT_SECRET`, the server uses a development-only secret. With `NODE_ENV=production`, it refuses to start without one.
 
 ```bash
 npm run dev
 ```
 
-On startup the server adds the demo users and sample assets if the database is empty.
+The API runs at `http://localhost:5000`. On startup it adds the demo users, and adds sample assets if there are none.
 
-The API runs at `http://localhost:5000`.
-
-### 3. Frontend
+**Frontend**
 
 ```bash
 cd frontend
@@ -180,12 +156,9 @@ npm install
 npm start
 ```
 
-The app opens at `http://localhost:3000` and talks to `http://localhost:5000/api` by default.
-To use a different backend, set `REACT_APP_API_URL`.
+The app opens at `http://localhost:3000` and calls `http://localhost:5000/api`. To use a different backend, set `REACT_APP_API_URL`.
 
----
-
-## 🔑 Demo Credentials
+## Demo accounts
 
 | Role | Email | Password | Base |
 |------|-------|----------|------|
@@ -193,49 +166,40 @@ To use a different backend, set `REACT_APP_API_URL`.
 | Base Commander | `commander@mil.gov` | `commander123` | Alpha Base |
 | Logistics Officer | `officer@mil.gov` | `officer123` | Bravo Base |
 
----
+## API
 
-## 🌐 API Reference
-
-All routes except login and health need an `Authorization: Bearer <token>` header.
+Every route except login and health needs `Authorization: Bearer <token>`.
 
 | Method | Endpoint | Who can use it |
 |--------|----------|----------------|
-| `POST` | `/api/auth/login` | Public (rate-limited) |
-| `GET` | `/api/auth/me` | Logged-in user |
-| `GET` | `/api/health` | Public |
+| `POST` | `/api/auth/login` | Anyone (rate-limited) |
+| `GET` | `/api/auth/me` | Logged-in users |
+| `GET` | `/api/health` | Anyone |
 | `GET` | `/api/assets` | All roles (filtered by base) |
-| `GET` | `/api/assets/summary` | All roles (dashboard stats) |
+| `GET` | `/api/assets/summary` | All roles (dashboard numbers) |
 | `POST` | `/api/assets` | Admin, Commander |
-| `GET` / `POST` | `/api/purchases` | View: all · Create: Admin, Commander |
-| `GET` / `POST` | `/api/transfers` | View: all · Create: Admin, Commander |
-| `GET` / `POST` | `/api/assignments` | View: all · Create: Admin, Commander |
+| `GET` / `POST` | `/api/purchases` | View: all roles · Create: Admin, Commander |
+| `GET` / `POST` | `/api/transfers` | View: all roles · Create: Admin, Commander |
+| `GET` / `POST` | `/api/assignments` | View: all roles · Create: Admin, Commander |
 | `PATCH` | `/api/assignments/:id/return` | Admin, Commander |
 | `GET` / `POST` | `/api/expenditures` | All roles (own base) |
 | `GET` | `/api/activity` | All roles (filtered by base) |
-| `GET` | `/api/bases` | All roles (list of bases for the dropdowns) |
+| `GET` | `/api/bases` | All roles (the list for the dropdowns) |
 
-The list endpoints accept `?from=YYYY-MM-DD&to=YYYY-MM-DD`, and `/api/activity` also takes `?type=purchase|transfer|assignment|expenditure`.
+List endpoints accept `?from=YYYY-MM-DD&to=YYYY-MM-DD`. `/api/activity` also takes `?type=purchase|transfer|assignment|expenditure`.
 
----
+## Tests
 
-## 🧪 Automated Testing
+100 tests, written with Selenium WebDriver and pytest using the Page Object Model: 57 browser tests and 43 API and security tests. GitHub Actions builds the app and runs them in headless Chrome on every push. The tests start their own backend with a separate database, so real data is never touched.
 
-End-to-end tests written with **Selenium WebDriver + pytest**, using the **Page Object Model**.
-GitHub Actions builds the app and runs them in headless Chrome on every push.
-
-**99 tests:** 57 browser (UI) tests and 42 API and security tests.
-
-| Area | What the tests check |
-|------|----------------------|
-| Login | Each role logs in, wrong password and empty fields, logout, every page locked without login, forged admin token rejected |
-| Role-based access | Which "create" buttons each role sees, each user only sees their own base, base field locked for commanders, officers can't return assignments |
-| Workflows | Purchases, transfers, assignments (and returns) and expenditures update stock correctly; insufficient stock, same-base transfers and invalid quantities are refused |
-| Dashboard | Stat cards and chart match the inventory table, search and type filters, low-stock flags, net movement breakdown |
-| Features | Activity log (all four action types, type filter, base visibility), date filters, CSV export content, success messages, phone layout, Enter-to-login |
-| API security | No token or fake token, role and base rules enforced by the backend (not just hidden in the UI), input validation, login rate limiting, security headers |
-
-The tests start their own backend with a **separate test database**, so they never touch real data.
+| Area | What is tested |
+|------|----------------|
+| Login | Each role logs in, wrong password, empty fields, logout, every page locked without login, a forged admin token is refused |
+| Roles | Which "create" buttons each role sees, each user sees only their base, the base field is locked for commanders, officers can't return assignments |
+| Workflows | Purchases, transfers, assignments, returns and expenditures change stock correctly. Too little stock, same-base transfers and bad quantities are refused |
+| Dashboard | Totals and chart match the inventory table, search and type filters, low-stock flags, net movement |
+| Other features | Activity log (all four types, type filter, base visibility), date filters, CSV export content, success messages, phone layout, Enter to log in |
+| API security | No token or a fake token, role and base rules enforced by the backend (not just hidden in the UI), input validation, login rate limiting, login timing, security headers |
 
 ```bash
 cd backend && npm install
@@ -245,58 +209,46 @@ pip install -r requirements.txt
 pytest -v
 ```
 
-Set `HEADED=1` to watch the browser while the tests run. Screenshots of failed tests are saved in `e2e/screenshots/`.
+Set `HEADED=1` to watch the browser. Screenshots of failed tests are saved in `e2e/screenshots/`.
 
-### 🐞 Bugs Found by the Tests (all fixed)
+Bugs the tests found (all fixed):
 
-- Logistics officers could log expenditures for another base's stock, and commanders could assign or return another base's stock: the API had no base check
-- The API accepted negative quantities, so a negative purchase reduced stock and a negative transfer moved stock the wrong way
-- `GET /api/auth/me` always returned 401 because of an undefined variable
-- A temporary `/api/seed` route was public and needed no login
-- Without `JWT_SECRET`, login worked but every later request failed, because tokens were signed and checked with different secrets
+- Logistics officers could record expenditures from another base's stock, and commanders could assign or return another base's stock. The API had no base check.
+- The API accepted negative quantities, so a negative purchase reduced stock and a negative transfer moved stock the wrong way.
+- `GET /api/auth/me` always returned 401 because of an undefined variable.
+- A temporary `/api/seed` route was public and needed no login.
+- Without `JWT_SECRET`, login worked but every later request failed, because tokens were signed and checked with different secrets.
+- A wrong email was rejected in about 1 ms but a wrong password in about 70 ms, so response time showed which emails exist. Login now checks the password against a dummy hash when the email isn't found.
 
----
+## Limitations
 
-## 📂 Project Structure
+- The role and base are stored inside the token. If an admin changed a user's role, the old token would keep working with the old role until it expires (up to 8 hours).
+- The live demo's database is reset whenever the free Render server restarts.
+- Returning an assignment doesn't record who returned it or when.
+
+## Project structure
 
 ```
 astra-asset-management/
 ├── backend/
 │   ├── db/              # SQLite connection, schema and seed data
 │   ├── middleware/      # authenticate, authorize, baseFilter, request validation
-│   ├── routes/          # auth, assets, purchases, transfers, assignments, expenditures, activity
+│   ├── routes/          # auth, assets, purchases, transfers, assignments, expenditures, activity, bases
 │   ├── config.js        # secrets and settings in one place
 │   └── index.js         # Express app, security headers, error handling
-│
-├── frontend/
-│   └── src/
-│       ├── api/         # Axios instance (adds the JWT, handles 401)
-│       ├── context/     # AuthContext (login state, role checks), toast messages
-│       ├── components/  # Layout with sidebar, table filters and CSV export
-│       ├── utils/       # date formatting, low-stock rules, CSV builder
-│       └── pages/       # Login, Dashboard, Purchases, Transfers, Assignments, Expenditures, Activity Log
-│
-├── e2e/                 # Selenium + pytest test suite
+├── frontend/src/
+│   ├── api/             # Axios instance (adds the JWT, handles 401)
+│   ├── context/         # login state, role checks, toast messages
+│   ├── components/      # layout, sidebar, table filters, CSV export
+│   ├── utils/           # date formatting, low-stock rules, CSV builder
+│   └── pages/           # Login, Dashboard, Purchases, Transfers, Assignments, Expenditures, Activity Log
+├── e2e/                 # Selenium + pytest tests
 │   ├── pages/           # Page Object Model classes
 │   ├── conftest.py      # starts the app with a test database
 │   └── test_*.py
-│
 └── .github/workflows/   # runs the tests on every push
 ```
 
----
+## Author
 
-## 📘 What I Learned
-
-- Building a complete full-stack app, from database schema to deployed UI
-- Securing an API with JWT authentication, role-based authorization and per-base data filtering
-- Keeping inventory consistent with validation and database transactions
-- Hardening an API: rate limiting, security headers, input validation and safe error handling
-- Writing Selenium end-to-end tests with the Page Object Model, plus API security tests, running in CI
-
----
-
-## 👩‍💻 Author
-
-**Mahi Soni**
-[GitHub](https://github.com/Mahiisss) · [LinkedIn](https://linkedin.com/in/mahisoni45)
+Mahi Soni · [GitHub](https://github.com/Mahiisss) · [LinkedIn](https://linkedin.com/in/mahisoni45)
